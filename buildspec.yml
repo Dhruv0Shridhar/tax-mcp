@@ -1,0 +1,21 @@
+version: 0.2
+phases:
+  pre_build:
+    commands:
+      - aws ecr get-login-password --region ap-south-1 | docker login --username AWS --password-stdin 371284422618.dkr.ecr.ap-south-1.amazonaws.com
+      - IMAGE_TAG=$(echo $CODEBUILD_RESOLVED_SOURCE_VERSION | cut -c1-7)
+      - REPO_URI=371284422618.dkr.ecr.ap-south-1.amazonaws.com/tax-mcp
+      - curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+      - chmod +x kubectl && mv kubectl /usr/local/bin/kubectl
+      - curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+  build:
+    commands:
+      - docker build -t $REPO_URI:$IMAGE_TAG .
+      - docker tag $REPO_URI:$IMAGE_TAG $REPO_URI:latest
+  post_build:
+    commands:
+      - docker push $REPO_URI:$IMAGE_TAG
+      - docker push $REPO_URI:latest
+      - aws eks update-kubeconfig --region ap-south-1 --name prismberry-eks --role-arn arn:aws:iam::371284422618:role/CodeBuildEKSRole
+      - git clone https://github.com/eYantra-Ventures-Limited/infra-helm-charts.git
+      - helm upgrade --install tax-mcp infra-helm-charts/eks-app-chart -f infra-helm-charts/eks-app-chart/values/tax-mcp.yaml -n tax-mcp --create-namespace --set image.tag=$IMAGE_TAG
