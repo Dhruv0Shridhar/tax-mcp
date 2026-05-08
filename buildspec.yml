@@ -17,5 +17,6 @@ phases:
       - docker push $REPO_URI:$IMAGE_TAG
       - docker push $REPO_URI:latest
       - aws eks update-kubeconfig --region ap-south-1 --name prismberry-eks --role-arn arn:aws:iam::371284422618:role/CodeBuildEKSRole
-      - git clone https://github.com/eYantra-Ventures-Limited/infra-helm-charts.git
+      - GITHUB_TOKEN=$(aws secretsmanager get-secret-value --secret-id github-oauth-token --region ap-south-1 --query SecretString --output text)
+      - git clone https://$GITHUB_TOKEN@github.com/eYantra-Ventures-Limited/infra-helm-charts.git
       - helm upgrade --install tax-mcp infra-helm-charts/eks-app-chart -f infra-helm-charts/eks-app-chart/values/tax-mcp.yaml -n tax-mcp --create-namespace --set image.tag=$IMAGE_TAG
