@@ -1,4 +1,6 @@
 version: 0.2
+  secrets-manager:
+    GITHUB_TOKEN: /github/token
 phases:
   pre_build:
     commands:
